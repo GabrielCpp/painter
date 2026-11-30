@@ -1,29 +1,30 @@
 {
   "ground": [0.55, 0.45, 0.35],
+  "strokes": 6000,
   "regions": [
     {
       "name": "whole",
       "polygons": [[[0, 0], [1, 0], [1, 1], [0, 1]]],
       "flow": {"mode": "contour"},
       "passes": [
-        {"brush": "wash", "radius": 0.04, "length": 0.3, "threshold": 0.0},
-        {"brush": "round", "radius": 0.02, "length": 0.25, "threshold": 0.04}
+        {"brush": "wash", "radius": 0.04, "length": 0.3, "threshold": 0.0, "share": 6},
+        {"brush": "round", "radius": 0.02, "length": 0.25, "threshold": 0.04, "share": 3}
       ]
     },
     {
       "name": "wall",
       "polygons": [[[0, 0], [0.05, 0], [0.2, 0.4], [0.24, 0.42], [0.2, 0.6], [0, 0.6]]],
       "passes": [
-        {"brush": "flat_bristle", "radius": 0.012, "flow": {"mode": "angle", "degrees": 75, "edges": 0.6}, "length": 0.2, "threshold": 0.025},
-        {"brush": "round", "radius": 0.005, "flow": {"mode": "contour"}, "length": 0.15, "threshold": 0.05}
+        {"brush": "flat_bristle", "radius": 0.012, "flow": {"mode": "angle", "degrees": 75, "edges": 0.6}, "length": 0.2, "threshold": 0.025, "share": 1},
+        {"brush": "round", "radius": 0.005, "flow": {"mode": "contour"}, "length": 0.15, "threshold": 0.05, "share": 0.5}
       ]
     },
     {
       "name": "cabinet",
       "polygons": [[[0.04, 0], [0.76, 0], [0.52, 0.4], [0.19, 0.41]]],
       "passes": [
-        {"brush": "flat_bristle", "radius": 0.009, "flow": {"mode": "angle", "degrees": 58, "edges": 0.8}, "length": 0.2, "threshold": 0.025},
-        {"brush": "round", "radius": 0.004, "flow": {"mode": "contour"}, "length": 0.15, "threshold": 0.04}
+        {"brush": "flat_bristle", "radius": 0.009, "flow": {"mode": "angle", "degrees": 58, "edges": 0.8}, "length": 0.2, "threshold": 0.025, "share": 1},
+        {"brush": "round", "radius": 0.004, "flow": {"mode": "contour"}, "length": 0.15, "threshold": 0.04, "share": 0.5}
       ]
     },
     {
@@ -31,8 +32,8 @@
       "polygons": [[[0.74, 0], [1, 0], [1, 1], [0.8, 1], [0.8, 0.76], [0.85, 0.56], [0.84, 0.33], [0.62, 0.39], [0.5, 0.4]]],
       "flow": {"mode": "angle", "degrees": 70},
       "passes": [
-        {"brush": "flat_bristle", "radius": 0.01, "flow": {"edges": 0.3}, "length": 0.4, "threshold": 0.02},
-        {"brush": "liner", "radius": 0.002, "flow": {"edges": 0.5}, "length": 0.3, "threshold": 0.04}
+        {"brush": "flat_bristle", "radius": 0.01, "flow": {"edges": 0.3}, "length": 0.4, "threshold": 0.02, "share": 1},
+        {"brush": "liner", "radius": 0.002, "flow": {"edges": 0.5}, "length": 0.3, "threshold": 0.04, "share": 0.5}
       ]
     },
     {
@@ -44,8 +45,8 @@
       ],
       "flow": {"mode": "contour"},
       "passes": [
-        {"brush": "round", "radius": 0.012, "length": 0.2, "threshold": 0.02},
-        {"brush": "dry_brush", "radius": 0.005, "length": 0.15, "threshold": 0.04}
+        {"brush": "round", "radius": 0.012, "length": 0.2, "threshold": 0.02, "share": 3},
+        {"brush": "dry_brush", "radius": 0.005, "length": 0.15, "threshold": 0.04, "share": 1}
       ]
     },
     {
@@ -62,9 +63,9 @@
         [[0.68, 0.85], [0.55, 0.9], [0.4, 0.88]]
       ]},
       "passes": [
-        {"brush": "flat_bristle", "radius": 0.012, "flow": {"edges": 0.3}, "length": 0.12, "threshold": 0.02},
-        {"brush": "flat_bristle", "radius": 0.006, "flow": {"edges": 0.5}, "length": 0.08, "threshold": 0.02, "variation": 0.03},
-        {"brush": "dry_brush", "radius": 0.003, "flow": {"edges": 0.5}, "length": 0.07, "threshold": 0.02, "variation": 0.04}
+        {"brush": "flat_bristle", "radius": 0.012, "flow": {"edges": 0.3}, "length": 0.12, "threshold": 0.02, "share": 4},
+        {"brush": "flat_bristle", "radius": 0.006, "flow": {"edges": 0.5}, "length": 0.08, "threshold": 0.02, "variation": 0.03, "share": 5},
+        {"brush": "dry_brush", "radius": 0.003, "flow": {"edges": 0.5}, "length": 0.07, "threshold": 0.02, "variation": 0.04, "share": 5}
       ]
     },
     {
@@ -77,9 +78,9 @@
       ],
       "flow": {"mode": "radial", "center": [0.8, 0.73]},
       "passes": [
-        {"brush": "round", "radius": 0.008, "flow": {"edges": 0.5}, "length": 0.06, "threshold": 0.02},
-        {"brush": "round", "radius": 0.004, "flow": {"edges": 0.7}, "length": 0.05, "threshold": 0.025},
-        {"brush": "liner", "radius": 0.002, "flow": {"mode": "contour"}, "length": 0.04, "threshold": 0.03}
+        {"brush": "round", "radius": 0.008, "flow": {"edges": 0.5}, "length": 0.06, "threshold": 0.02, "share": 3},
+        {"brush": "round", "radius": 0.004, "flow": {"edges": 0.7}, "length": 0.05, "threshold": 0.025, "share": 4},
+        {"brush": "liner", "radius": 0.002, "flow": {"mode": "contour"}, "length": 0.04, "threshold": 0.03, "share": 3}
       ]
     },
     {
@@ -87,15 +88,15 @@
       "polygons": [[[0.69, 0.56], [0.84, 0.54], [0.85, 0.66], [0.81, 0.76], [0.7, 0.72]]],
       "flow": {"mode": "contour"},
       "passes": [
-        {"brush": "round", "radius": 0.0025, "length": 0.03, "threshold": 0.02},
-        {"brush": "liner", "radius": 0.0012, "length": 0.03, "threshold": 0.02}
+        {"brush": "round", "radius": 0.0025, "length": 0.03, "threshold": 0.02, "share": 4},
+        {"brush": "liner", "radius": 0.0012, "length": 0.03, "threshold": 0.02, "share": 3}
       ]
     },
     {
       "name": "whiskers",
       "polygons": [[[0.62, 0.76], [0.8, 0.72], [0.9, 0.6], [0.9, 0.72], [0.8, 0.8], [0.76, 1], [0.64, 1]]],
       "passes": [
-        {"brush": "liner", "radius": 0.0012, "flow": {"mode": "contour"}, "length": 0.2, "threshold": 0.03}
+        {"brush": "liner", "radius": 0.0012, "flow": {"mode": "contour"}, "length": 0.2, "threshold": 0.03, "share": 0.5}
       ]
     }
   ]

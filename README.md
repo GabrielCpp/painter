@@ -39,8 +39,10 @@ vector picture looks crisper than the painted one.
 ## The plan
 
 A region is one or more polygons, in fractions of the picture. A polygon only says
-where a stroke may start. A stroke stops where the canvas is already closer to the
-reference than its own colour, so a rough polygon is enough.
+where a stroke may start. A stroke runs both ways from its start and ends where the
+reference leaves its colour, so a rough polygon is enough. It travels four radii
+before paint that already matches may stop it. A stroke is then a mark with a
+direction, never a dab that copies one spot.
 
 A pass names a brush, a radius, a longest stroke and an error threshold. Its flow
 says which way the strokes run. A region may carry a flow too. Its passes use it
@@ -56,11 +58,39 @@ and override only the keys they name.
 `edges` between 0 and 1 pulls any mode toward the contours where the picture has a
 strong edge.
 
-## First result
+`strokes` at the top of the plan caps the whole painting. Each pass takes a `share`
+of what is left, 1 when it names none. Within a pass the spots furthest from the
+reference get paint first. A pass that needs less than its share leaves the rest to
+the passes after it. A plan with no `strokes` paints until every pass is content.
+
+## Results
 
 ![reference, hand and directed](paintings/cat/out/sheet.png)
 
 The hand painting gets the scene right and the cat wrong. The cat is a flat shape
-with a face drawn on it. The directed painting is a likeness. It sits about eight
-times closer to the photo over the whole picture, and about thirty times closer
-around the eyes and nose.
+with a face drawn on it. The directed painting is a likeness in 6,000 strokes. It
+sits about four times closer to the photo over the whole picture, and about thirteen
+times closer around the eyes and nose.
+
+## What the stroke budget showed
+
+![the cat with no cap and at three budgets](paintings/cat/out/budgets.png)
+
+The first directed painting had no cap. It took 38,942 strokes, and half of them
+moved five pixels or less. That is closer to copying the photo dot by dot than to
+painting it. Making every stroke run changed the look of the fur and not the score.
+
+| strokes | distance from the photo |
+| --- | --- |
+| 3,000 | 0.042 |
+| 6,000 | 0.036 |
+| 12,000 | 0.031 |
+| 47,370, no cap | 0.019 |
+
+The cat is a likeness from 3,000 strokes on. Past 6,000 the extra strokes buy
+floorboards and cabinet glass.
+
+The plan does not bring the picture closer to the photo. At 6,000 strokes a plan
+with one region and no directions scores 0.029 over the whole picture, against 0.036
+for the cat's plan. Around the eyes and nose it scores 0.036 against 0.015. The plan
+moves strokes from the background to the cat and lays the fur along the body.
