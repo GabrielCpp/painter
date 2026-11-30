@@ -2,7 +2,7 @@ import numpy as np
 from PIL import Image
 
 from painter.engine import render
-from painter.fitter import Pass, Plan, Region, fit, region_errors
+from painter.fitter import Flow, Pass, Plan, Region, _trace, fit, region_errors
 
 WIDTH = 160
 
@@ -114,3 +114,16 @@ def test_a_stroke_stops_where_the_picture_changes_colour():
     for stroke in painting.strokes:
         columns = [point[0] for point in stroke.points]
         assert not (min(columns) < 0.44 and max(columns) > 0.56)
+
+
+def test_a_stroke_that_starts_against_a_colour_change_runs_the_other_way():
+    target = np.full((40, 200, 3), 0.5, dtype=np.float32)
+    target[:, 100:] = (0.1, 0.2, 0.8)
+    canvas = np.full_like(target, 0.3)
+    flow = Flow({"mode": "angle", "degrees": 0}, target)
+
+    points = _trace((97.0, 20.0), target[20, 97], canvas, target, flow, 5.0, 10, (1.0, 0.0))
+
+    columns = [x for x, _ in points]
+    assert min(columns) <= 97.0 - 3 * 5.0
+    assert max(columns) < 100.0

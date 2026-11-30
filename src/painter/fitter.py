@@ -13,7 +13,7 @@ from painter.strokes import Painting, Sketch
 
 EDGE_STRENGTH = 0.05
 MIN_STEPS = 4
-COLOR_DRIFT = 0.2
+COLOR_DRIFT = 0.35
 
 
 @dataclass(frozen=True)
@@ -151,7 +151,7 @@ def _starts(error: np.ndarray, inside: np.ndarray, cell: int, threshold: float):
     return [point for _, point in sorted(found, key=lambda item: item[0], reverse=True)]
 
 
-def _trace(
+def _walk(
     start: tuple[float, float],
     color: np.ndarray,
     canvas: np.ndarray,
@@ -160,10 +160,11 @@ def _trace(
     step: float,
     steps: int,
     lean: tuple[float, float],
+    forced: int,
 ) -> list[tuple[float, float]]:
     height, width = canvas.shape[:2]
     x, y = start
-    points = [(x, y)]
+    points = []
     last = None
     for index in range(steps):
         toward = last or lean
@@ -179,14 +180,32 @@ def _trace(
             break
         wanted = target[int(ny), int(nx)]
         drift = np.abs(wanted - color).sum()
-        if index > 0 and drift > COLOR_DRIFT:
+        if drift > COLOR_DRIFT:
             break
-        if index >= MIN_STEPS and np.abs(wanted - canvas[int(ny), int(nx)]).sum() < drift:
+        if index >= forced and np.abs(wanted - canvas[int(ny), int(nx)]).sum() < drift:
             break
         x, y, last = nx, ny, heading
         points.append((x, y))
+    return points
+
+
+def _trace(
+    start: tuple[float, float],
+    color: np.ndarray,
+    canvas: np.ndarray,
+    target: np.ndarray,
+    flow: Flow,
+    step: float,
+    steps: int,
+    lean: tuple[float, float],
+) -> list[tuple[float, float]]:
+    ahead = _walk(start, color, canvas, target, flow, step, steps, lean, MIN_STEPS)
+    back = (-lean[0], -lean[1])
+    spare = steps - len(ahead)
+    behind = _walk(start, color, canvas, target, flow, step, spare, back, MIN_STEPS - len(ahead))
+    points = [*reversed(behind), start, *ahead]
     if len(points) == 1:
-        points.append((x + 0.5, y))
+        points.append((start[0] + 0.5, start[1]))
     return points
 
 
