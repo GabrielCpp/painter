@@ -1,16 +1,20 @@
 import argparse
 import importlib.util
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 from painter import strokes, view
 from painter.engine import from_image, render, to_image
-from painter.fitter import fit, load_plan, region_errors
+from painter.fitter import distance, fit, load_plan, plain_plan, region_errors
 from painter.svg import to_svg
 
 WIDTH = 1280
+STROKES = 6000
+STEPS = 100
 
 
 def _load_program(path: Path):
@@ -95,6 +99,33 @@ def _refine(args: argparse.Namespace) -> None:
     print(f"{target}: {len(refined.strokes)} strokes, {time.monotonic() - started:.1f}s")
 
 
+def _keep(
+    painting: strokes.Painting, canvas: np.ndarray, wanted: np.ndarray, base: Path, started: float
+) -> None:
+    strokes.save(painting, base.with_name(base.name + ".strokes.json"))
+    target = base.with_name(base.name + ".png")
+    to_image(canvas).save(target)
+    print(
+        f"{target}: {len(painting.strokes)} strokes, "
+        f"{distance(wanted, canvas):.3f} from the image, {time.monotonic() - started:.1f}s"
+    )
+
+
+def _paint(args: argparse.Namespace) -> None:
+    started = time.monotonic()
+    reference = Image.open(args.image)
+    base = (args.out or args.image.parent) / args.image.stem
+    painting, canvas = fit(reference, plain_plan(reference, args.strokes), args.width, print)
+    wanted = from_image(reference, canvas.shape[1], canvas.shape[0])
+    _keep(painting, canvas, wanted, base.with_name(base.name + ".greedy"), started)
+    if args.method == "descent":
+        from painter.refine import refine
+
+        refined = refine(wanted, painting, args.steps, print, args.device)
+        canvas = render(refined, args.width)
+        _keep(refined, canvas, wanted, base.with_name(base.name + ".descent"), started)
+
+
 def _compare(args: argparse.Namespace) -> None:
     plan = load_plan(args.folder / "plan.json")
     reference = Image.open(args.folder / "reference.jpg")
@@ -114,7 +145,7 @@ def _compare(args: argparse.Namespace) -> None:
     print(target)
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="painter")
     commands = parser.add_subparsers(required=True)
 
@@ -144,13 +175,28 @@ def main() -> None:
 
     refined = commands.add_parser("refine", help="move the fitted strokes by gradient descent")
     refined.add_argument("folder", type=Path)
-    refined.add_argument("--steps", type=int, default=300)
+    refined.add_argument("--steps", type=int, default=STEPS)
     refined.add_argument("--device", help="cpu or cuda, the graphics card when there is one")
     refined.set_defaults(run=_refine)
+
+    paint = commands.add_parser("paint", help="paint any image, with no folder and no plan")
+    paint.add_argument("image", type=Path)
+    paint.add_argument(
+        "--method",
+        choices=("greedy", "descent"),
+        default="greedy",
+        help="greedy places the strokes one by one, descent then moves them all together",
+    )
+    paint.add_argument("--strokes", type=int, default=STROKES, help="the most strokes to place")
+    paint.add_argument("--steps", type=int, default=STEPS, help="gradient steps under descent")
+    paint.add_argument("--width", type=int, default=WIDTH, help="the working width in pixels")
+    paint.add_argument("--device", help="cpu or cuda, the graphics card when there is one")
+    paint.add_argument("--out", type=Path, help="where the results go, beside the image if unset")
+    paint.set_defaults(run=_paint)
 
     compare = commands.add_parser("compare", help="score each painting against the reference")
     compare.add_argument("folder", type=Path)
     compare.set_defaults(run=_compare)
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     args.run(args)

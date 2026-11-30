@@ -18,7 +18,36 @@ The same reference is painted twice.
 A third painting, **refined**, takes the directed strokes and moves all of them
 together by gradient descent.
 
-## Run it
+## Paint any image
+
+```bash
+uv run painter paint photo.jpg
+uv run painter paint photo.jpg --method descent
+```
+
+`paint` needs no folder and no plan. It builds a plain plan from the stroke budget:
+one region over the whole picture, with brushes that halve in size from a wash down
+to a liner.
+
+- `--method greedy` is the default. The fitter places the strokes one by one and
+  writes `photo.greedy.png` and `photo.greedy.strokes.json`.
+- `--method descent` paints the greedy picture first. Gradient descent then moves
+  all those strokes together and writes `photo.descent.png` and
+  `photo.descent.strokes.json` beside the greedy pair.
+
+| option | default | sets |
+| --- | --- | --- |
+| `--strokes` | 6000 | the most strokes to place |
+| `--steps` | 100 | the gradient steps under descent |
+| `--width` | 1280 | the working width in pixels |
+| `--device` | the card when there is one | `cpu` or `cuda` |
+| `--out` | beside the image | the folder the results go to |
+
+Each result prints its stroke count, its distance from the image and the time it
+took. `painter svg photo.descent.strokes.json` turns either stroke list into a
+vector picture.
+
+## Run the cat
 
 ```bash
 uv sync

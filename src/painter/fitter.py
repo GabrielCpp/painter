@@ -14,6 +14,17 @@ from painter.strokes import Painting, Sketch
 EDGE_STRENGTH = 0.05
 MIN_STEPS = 4
 COLOR_DRIFT = 0.35
+COVER = 12
+WIDEST = 0.2
+FINEST = 0.002
+LADDER = (
+    ("wash", 0.3, 0.0, 1.0),
+    ("round", 0.25, 0.03, 2.0),
+    ("flat_bristle", 0.2, 0.03, 3.0),
+    ("round", 0.15, 0.03, 3.0),
+    ("liner", 0.1, 0.04, 3.0),
+)
+WHOLE = (((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)),)
 
 
 @dataclass(frozen=True)
@@ -60,6 +71,20 @@ def load_plan(path: Path) -> Plan:
         ),
         strokes=data.get("strokes"),
     )
+
+
+def plain_plan(reference: Image.Image, strokes: int) -> Plan:
+    aspect = reference.width / reference.height
+    coarsest = min(math.sqrt(COVER / (strokes * aspect)), WIDEST)
+    passes = tuple(
+        Pass(brush, round(coarsest / 2**level, 4), length, threshold, share=share)
+        for level, (brush, length, threshold, share) in enumerate(LADDER)
+        if level == 0 or coarsest / 2**level >= FINEST
+    )
+    mean = from_image(reference, 64, 64).mean(axis=(0, 1))
+    red, green, blue = (float(channel) for channel in mean)
+    whole = Region("whole", WHOLE, passes, {"mode": "contour"})
+    return Plan(ground=(red, green, blue), regions=(whole,), strokes=strokes)
 
 
 def mask(region: Region, width: int, height: int) -> np.ndarray:
@@ -260,9 +285,17 @@ def fit(
     return sketch.painting(), canvas
 
 
+def _error(reference: np.ndarray, painted: np.ndarray) -> np.ndarray:
+    return np.abs(blur(painted, 2.0) - blur(reference, 2.0)).mean(axis=2)
+
+
+def distance(reference: np.ndarray, painted: np.ndarray) -> float:
+    return float(_error(reference, painted).mean())
+
+
 def region_errors(reference: np.ndarray, painted: np.ndarray, plan: Plan) -> dict[str, float]:
     height, width = reference.shape[:2]
-    error = np.abs(blur(painted, 2.0) - blur(reference, 2.0)).mean(axis=2)
+    error = _error(reference, painted)
     return {
         region.name: float(error[mask(region, width, height)].mean()) for region in plan.regions
     }
