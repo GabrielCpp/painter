@@ -47,6 +47,11 @@ Each result prints its stroke count, its distance from the image and the time si
 the command started. `painter svg photo.descent.strokes.json` turns either stroke list into a
 vector picture.
 
+`--method descent` and `refine` need PyTorch. `uv sync` installs the processor
+build, which is slow at this size. On a machine with a graphics card, install a CUDA
+build of `torch` in the environment and run with `uv run --no-sync`. A plain `uv run`
+puts the processor build back.
+
 ## Run the cat
 
 ```bash
@@ -63,25 +68,15 @@ Each of these writes into `paintings/cat/out/`. `compare` prints how far each
 painting sits from the reference per region and writes `sheet.png`, the pictures
 side by side.
 
-`refine` and `paint --method descent` need PyTorch. `uv sync` installs the processor
-build, which is slow at this size. On a machine with a graphics card, install a CUDA
-build of `torch` in the environment and run with `uv run --no-sync`. A plain `uv run`
-puts the processor build back.
-
-`svg` writes a stroke list as a vector picture made of paths alone: one for the
-ground and one filled outline per stroke, in painting order. An outline follows the
-stroke and widens with the pressure. Its opacity stands for how much paint the brush
-lays down. The bristle streaks, the soft edges and the smudge do not survive, so the
-vector picture looks crisper than the painted one.
+`svg` writes a stroke list as a vector picture, one filled path per stroke. The
+bristle streaks, the soft edges and the smudge do not survive, so the vector picture
+looks crisper than the painted one.
 
 ## The plan
 
 A region is one or more polygons, in fractions of the picture. A polygon only says
 where a stroke may start. A stroke runs both ways from its start and ends where the
-reference leaves its colour, so a rough polygon is enough. It travels four radii
-before paint that already matches may stop it. Most strokes are then marks with a
-direction. A stroke boxed in by colour changes stays a dab. At 6,000 strokes one in
-ten runs under two radii.
+reference leaves its colour, so a rough polygon is enough.
 
 A pass names a brush, a radius, a longest stroke and an error threshold. Its flow
 says which way the strokes run. A region may carry a flow too. Its passes use it
@@ -157,20 +152,14 @@ over the whole picture. The fur is the exception. On the cat's body and whiskers
 
 ![greedy and descent at 47,370 strokes](paintings/cat/out/descent-47370.png)
 
-Descent helps as much when the strokes are many and small. The uncapped cat goes
-from 0.019 to 0.007, and the floorboards and the things behind the cabinet glass
-come out.
+Descent helps as much when the strokes are many and small. The floorboards and the
+things behind the cabinet glass come out.
 
-Descent needs a picture it can take a slope of, and the brush engine stamps dabs one
-by one. `refine.py` holds a second renderer in PyTorch that computes how much paint
-a stroke leaves on each pixel from the same brush numbers. On the 6,000 stroke cat
-the two renderers score the same against the photo. Every score on this page comes
-from the brush engine.
+Descent runs on a second renderer that is smooth enough to take a slope of. Every
+score on this page comes from the brush engine.
 
-Left free, descent folds a stroke into a scribble that fills a blob. A stroke is
-therefore a heading, a length and four bounded turns of 45 degrees at most. It keeps
-a run of four radii, or its own run where the fitter left it shorter, and its radius and length stay between half and double the ones the
-fitter chose.
+Left free, descent folds a stroke into a scribble that fills a blob. Its turns, its
+length and its radius are therefore bounded.
 
 The gain is uneven. The wall goes from 0.047 to 0.009 and reads as a smooth gradient
 more than as paint. The cat's body moves least, from 0.031 to 0.019. The dry brush
