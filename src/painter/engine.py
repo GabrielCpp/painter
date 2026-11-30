@@ -7,7 +7,7 @@ from painter.brushes import BRUSHES
 from painter.strokes import Painting, Stroke
 
 
-def _spline(points: np.ndarray, per_segment: int = 12) -> np.ndarray:
+def spline(points: np.ndarray, per_segment: int = 12) -> np.ndarray:
     if len(points) < 2:
         return points
     padded = np.vstack([points[0], points, points[-1]])
@@ -28,10 +28,14 @@ def _spline(points: np.ndarray, per_segment: int = 12) -> np.ndarray:
     return np.vstack(pieces)
 
 
-def dabs(points: np.ndarray, spacing: float) -> tuple[np.ndarray, ...]:
-    dense = _spline(points)
+def path(points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    dense = spline(points)
     steps = np.hypot(np.diff(dense[:, 0]), np.diff(dense[:, 1]))
-    travelled = np.concatenate([[0.0], np.cumsum(steps)])
+    return dense, np.concatenate([[0.0], np.cumsum(steps)])
+
+
+def dabs(points: np.ndarray, spacing: float) -> tuple[np.ndarray, ...]:
+    dense, travelled = path(points)
     total = float(travelled[-1])
     if total < 1e-6:
         return dense[:1, 0], dense[:1, 1], dense[:1, 2], np.zeros(1), np.zeros(1)

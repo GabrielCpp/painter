@@ -81,19 +81,34 @@ def _fit(args: argparse.Namespace) -> None:
     )
 
 
+def _refine(args: argparse.Namespace) -> None:
+    from painter.refine import refine
+
+    started = time.monotonic()
+    painting = strokes.load(_out(args.folder, "directed.strokes.json"))
+    reference = Image.open(args.folder / "reference.jpg")
+    wanted = from_image(reference, WIDTH, round(WIDTH / painting.aspect))
+    refined = refine(wanted, painting, args.steps, print, args.device)
+    strokes.save(refined, _out(args.folder, "refined.strokes.json"))
+    target = _out(args.folder, "refined.png")
+    to_image(render(refined, WIDTH)).save(target)
+    print(f"{target}: {len(refined.strokes)} strokes, {time.monotonic() - started:.1f}s")
+
+
 def _compare(args: argparse.Namespace) -> None:
     plan = load_plan(args.folder / "plan.json")
     reference = Image.open(args.folder / "reference.jpg")
-    names = ["hand", "directed"]
+    made = ("hand", "directed", "refined")
+    names = [name for name in made if _out(args.folder, f"{name}.png").exists()]
     pictures = [Image.open(_out(args.folder, f"{name}.png")) for name in names]
     width, height = pictures[0].size
     wanted = from_image(reference, width, height)
     errors = [
         region_errors(wanted, from_image(picture, width, height), plan) for picture in pictures
     ]
-    print(f"{'region':<14} {'hand':>8} {'directed':>8}")
+    print(f"{'region':<14}" + "".join(f"{name:>9}" for name in names))
     for region in errors[0]:
-        print(f"{region:<14} {errors[0][region]:>8.3f} {errors[1][region]:>8.3f}")
+        print(f"{region:<14}" + "".join(f"{error[region]:>9.3f}" for error in errors))
     target = _out(args.folder, "sheet.png")
     view.sheet([reference, *pictures], ["reference", *names], 640).save(target)
     print(target)
@@ -127,7 +142,13 @@ def main() -> None:
     fitted.add_argument("folder", type=Path)
     fitted.set_defaults(run=_fit)
 
-    compare = commands.add_parser("compare", help="score both paintings against the reference")
+    refined = commands.add_parser("refine", help="move the fitted strokes by gradient descent")
+    refined.add_argument("folder", type=Path)
+    refined.add_argument("--steps", type=int, default=300)
+    refined.add_argument("--device", help="cpu or cuda, the graphics card when there is one")
+    refined.set_defaults(run=_refine)
+
+    compare = commands.add_parser("compare", help="score each painting against the reference")
     compare.add_argument("folder", type=Path)
     compare.set_defaults(run=_compare)
 
