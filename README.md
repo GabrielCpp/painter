@@ -15,6 +15,9 @@ The same reference is painted twice.
   and size of each pass, and the way the strokes run. A fitter then places each
   stroke against the reference.
 
+A third painting, **refined**, takes the directed strokes and moves all of them
+together by gradient descent.
+
 ## Run it
 
 ```bash
@@ -22,13 +25,18 @@ uv sync
 uv run painter grid paintings/cat
 uv run painter hand paintings/cat
 uv run painter fit paintings/cat
+uv run painter refine paintings/cat
 uv run painter compare paintings/cat
 uv run painter svg paintings/cat/out/directed.strokes.json
 ```
 
 Every command writes into `paintings/cat/out/`. `compare` prints how far each
-painting sits from the reference per region and writes `sheet.png`, the three
-pictures side by side.
+painting sits from the reference per region and writes `sheet.png`, the pictures
+side by side.
+
+`refine` needs PyTorch. `uv sync` installs the processor build, which is slow at
+this size. On a machine with a graphics card, install a CUDA build of `torch` in the
+environment and `refine` uses the card.
 
 `svg` writes a stroke list as a vector picture made of paths alone: one for the
 ground and one filled outline per stroke, in painting order. An outline follows the
@@ -65,7 +73,7 @@ the passes after it. A plan with no `strokes` paints until every pass is content
 
 ## Results
 
-![reference, hand and directed](paintings/cat/out/sheet.png)
+![reference, hand, directed and refined](paintings/cat/out/sheet.png)
 
 The hand painting gets the scene right and the cat wrong. The cat is a flat shape
 with a face drawn on it. The directed painting is a likeness in 6,000 strokes. It
@@ -94,3 +102,41 @@ The plan does not bring the picture closer to the photo. At 6,000 strokes a plan
 with one region and no directions scores 0.029 over the whole picture, against 0.036
 for the cat's plan. Around the eyes and nose it scores 0.036 against 0.015. The plan
 moves strokes from the background to the cat and lays the fur along the body.
+
+## What gradient descent showed
+
+![greedy and descent at 3,000 and 6,000 strokes](paintings/cat/out/descent.png)
+
+The fitter is greedy. A stroke that is on the canvas never moves again, so every
+later stroke works around the earlier ones. `refine` keeps the strokes, their order
+and their brushes. It then moves, turns, bends, resizes and recolours all of them at
+once, each step in the direction that brings the whole picture closer to the photo.
+
+| strokes | greedy | after descent |
+| --- | --- | --- |
+| 3,000 | 0.042 | 0.017 |
+| 6,000 | 0.036 | 0.014 |
+
+The plateau of the stroke budget came from the frozen strokes and not from their
+number. After descent, 3,000 strokes sit closer to the photo than 47,370 greedy ones.
+Twice the strokes then buy little: 0.017 against 0.014.
+
+Descent needs a picture it can take a slope of, and the brush engine stamps dabs one
+by one. `refine.py` holds a second renderer in PyTorch that computes how much paint
+a stroke leaves on each pixel from the same brush numbers. On the 6,000 stroke cat
+the two renderers score the same against the photo. Every score on this page comes
+from the brush engine.
+
+Left free, descent folds a stroke into a scribble that fills a blob. A stroke is
+therefore a heading, a length and four bounded turns of 45 degrees at most. It still
+runs four radii, and its radius and length stay between half and double the ones the
+fitter chose.
+
+The gain is uneven. The wall goes from 0.047 to 0.009 and reads as a smooth gradient
+more than as paint. The cat's body moves least, from 0.031 to 0.019. The dry brush
+marks on the fur stay as the brush leaves them, because the second renderer sees
+their average and not each bristle.
+
+Descent costs far more than the fitter. One step over 6,000 strokes takes about ten
+seconds on a graphics card with 4 GB of memory. The picture stops moving after about
+140 steps.
