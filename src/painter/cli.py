@@ -8,6 +8,7 @@ from PIL import Image
 from painter import strokes, view
 from painter.engine import from_image, render, to_image
 from painter.fitter import fit, load_plan, region_errors
+from painter.svg import to_svg
 
 WIDTH = 1280
 
@@ -27,6 +28,10 @@ def _out(folder: Path, name: str) -> Path:
     return out / name
 
 
+def _beside(listing: Path, suffix: str) -> Path:
+    return listing.with_name(listing.name.removesuffix(".strokes.json") + suffix)
+
+
 def _brushes(args: argparse.Namespace) -> None:
     target = _out(args.folder, "brushes.png")
     view.brush_sheet(1000).save(target)
@@ -41,8 +46,15 @@ def _grid(args: argparse.Namespace) -> None:
 
 def _render(args: argparse.Namespace) -> None:
     painting = strokes.load(args.strokes)
-    target = args.strokes.with_name(args.strokes.name.removesuffix(".strokes.json") + ".png")
+    target = _beside(args.strokes, ".png")
     to_image(render(painting, WIDTH)).save(target)
+    print(f"{target}: {len(painting.strokes)} strokes")
+
+
+def _svg(args: argparse.Namespace) -> None:
+    painting = strokes.load(args.strokes)
+    target = _beside(args.strokes, ".svg")
+    target.write_text(to_svg(painting, WIDTH))
     print(f"{target}: {len(painting.strokes)} strokes")
 
 
@@ -98,6 +110,10 @@ def main() -> None:
     replay = commands.add_parser("render", help="replay a stroke list into a picture beside it")
     replay.add_argument("strokes", type=Path)
     replay.set_defaults(run=_render)
+
+    vector = commands.add_parser("svg", help="write a stroke list as SVG paths beside it")
+    vector.add_argument("strokes", type=Path)
+    vector.set_defaults(run=_svg)
 
     hand = commands.add_parser("hand", help="run the folder's hand-written stroke program")
     hand.add_argument("folder", type=Path)

@@ -5,3 +5,4 @@ __pycache__/
 *.strokes.json
 paintings/*/out/work/
 paintings/*/out/grid.png
+paintings/*/out/*.svg

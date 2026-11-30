@@ -28,7 +28,7 @@ def _spline(points: np.ndarray, per_segment: int = 12) -> np.ndarray:
     return np.vstack(pieces)
 
 
-def _dabs(points: np.ndarray, spacing: float) -> tuple[np.ndarray, ...]:
+def dabs(points: np.ndarray, spacing: float) -> tuple[np.ndarray, ...]:
     dense = _spline(points)
     steps = np.hypot(np.diff(dense[:, 0]), np.diff(dense[:, 1]))
     travelled = np.concatenate([[0.0], np.cumsum(steps)])
@@ -54,7 +54,7 @@ def paint_stroke(canvas: np.ndarray, stroke: Stroke) -> None:
     rng = np.random.default_rng(stroke.seed)
     radius = stroke.radius * width
     points = np.array(stroke.points, dtype=np.float64) * (width, height, 1.0)
-    xs, ys, pressures, angles, progress = _dabs(points, max(1.0, brush.spacing * radius))
+    xs, ys, pressures, angles, progress = dabs(points, max(1.0, brush.spacing * radius))
     count = max(brush.bristles, 1)
     streaks = 1.0 - brush.bristle_depth * rng.random(count)
     reach = 0.35 + 0.65 * rng.random(count)

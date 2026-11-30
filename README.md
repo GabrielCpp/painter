@@ -23,11 +23,18 @@ uv run painter grid paintings/cat
 uv run painter hand paintings/cat
 uv run painter fit paintings/cat
 uv run painter compare paintings/cat
+uv run painter svg paintings/cat/out/directed.strokes.json
 ```
 
 Every command writes into `paintings/cat/out/`. `compare` prints how far each
 painting sits from the reference per region and writes `sheet.png`, the three
 pictures side by side.
+
+`svg` writes a stroke list as a vector picture made of paths alone: one for the
+ground and one filled outline per stroke, in painting order. An outline follows the
+stroke and widens with the pressure. Its opacity stands for how much paint the brush
+lays down. The bristle streaks, the soft edges and the smudge do not survive, so the
+vector picture looks crisper than the painted one.
 
 ## The plan
 
