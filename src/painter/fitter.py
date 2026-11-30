@@ -12,6 +12,8 @@ from painter.marks import vary
 from painter.strokes import Painting, Sketch
 
 EDGE_STRENGTH = 0.05
+MIN_STEPS = 4
+COLOR_DRIFT = 0.2
 
 
 @dataclass(frozen=True)
@@ -23,6 +25,7 @@ class Pass:
     flow: dict = field(default_factory=dict)
     gap: float = 1.0
     variation: float = 0.02
+    share: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -37,6 +40,7 @@ class Region:
 class Plan:
     ground: tuple[float, float, float]
     regions: tuple[Region, ...]
+    strokes: int | None = None
 
 
 def load_plan(path: Path) -> Plan:
@@ -54,6 +58,7 @@ def load_plan(path: Path) -> Plan:
             )
             for region in data["regions"]
         ),
+        strokes=data.get("strokes"),
     )
 
 
@@ -138,11 +143,12 @@ def _starts(error: np.ndarray, inside: np.ndarray, cell: int, threshold: float):
             if not allowed.any():
                 continue
             window = error[top : top + cell, left : left + cell]
-            if window[allowed].mean() < threshold:
+            mean = float(window[allowed].mean())
+            if mean < threshold:
                 continue
             row, column = np.unravel_index(np.where(allowed, window, -1.0).argmax(), window.shape)
-            found.append((left + int(column) + 0.5, top + int(row) + 0.5))
-    return found
+            found.append((mean, (left + int(column) + 0.5, top + int(row) + 0.5)))
+    return [point for _, point in sorted(found, key=lambda item: item[0], reverse=True)]
 
 
 def _trace(
@@ -172,9 +178,10 @@ def _trace(
         if not (0.0 <= nx < width and 0.0 <= ny < height):
             break
         wanted = target[int(ny), int(nx)]
-        if index > 0 and (
-            np.abs(wanted - canvas[int(ny), int(nx)]).sum() < np.abs(wanted - color).sum()
-        ):
+        drift = np.abs(wanted - color).sum()
+        if index > 0 and drift > COLOR_DRIFT:
+            break
+        if index >= MIN_STEPS and np.abs(wanted - canvas[int(ny), int(nx)]).sum() < drift:
             break
         x, y, last = nx, ny, heading
         points.append((x, y))
@@ -196,6 +203,8 @@ def fit(
     canvas = np.empty((height, width, 3), dtype=np.float32)
     canvas[:] = sketch.ground
     rng = np.random.default_rng(0)
+    unspent = plan.strokes
+    shares = sum(step.share for region in plan.regions for step in region.passes)
     for region in plan.regions:
         inside = mask(region, width, height)
         for number, step in enumerate(region.passes, start=1):
@@ -203,7 +212,12 @@ def fit(
             target = blur(picture, radius * 0.5)
             error = np.abs(canvas - target).mean(axis=2)
             flow = Flow({**region.flow, **step.flow}, target)
-            starts = _starts(error, inside, max(2, round(step.gap * radius)), step.threshold)
+            wanted = _starts(error, inside, max(2, round(step.gap * radius)), step.threshold)
+            starts = wanted
+            if unspent is not None:
+                starts = wanted[: round(unspent * step.share / shares)]
+                unspent -= len(starts)
+            shares -= step.share
             reach = max(1, round(step.length * height / radius))
             for index in rng.permutation(len(starts)):
                 x, y = starts[index]
@@ -222,7 +236,7 @@ def fit(
             left = float(np.abs(canvas - picture).mean(axis=2)[inside].mean())
             report(
                 f"{region.name:<12} pass {number} {step.brush:<12} "
-                f"{len(starts):>5} strokes  error {left:.3f}"
+                f"{len(starts):>5} of {len(wanted):>5} strokes  error {left:.3f}"
             )
     return sketch.painting(), canvas
 

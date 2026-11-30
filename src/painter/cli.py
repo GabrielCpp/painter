@@ -74,7 +74,11 @@ def _fit(args: argparse.Namespace) -> None:
     strokes.save(painting, _out(args.folder, "directed.strokes.json"))
     target = _out(args.folder, "directed.png")
     to_image(canvas).save(target)
-    print(f"{target}: {len(painting.strokes)} strokes, {time.monotonic() - started:.1f}s")
+    each = canvas.shape[0] * canvas.shape[1] / max(len(painting.strokes), 1)
+    print(
+        f"{target}: {len(painting.strokes)} strokes, {each:.0f} pixels per stroke, "
+        f"{time.monotonic() - started:.1f}s"
+    )
 
 
 def _compare(args: argparse.Namespace) -> None:
