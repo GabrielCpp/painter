@@ -4,7 +4,7 @@ An experiment: how well does a text model paint a photo with artist brushes?
 
 The brush engine stamps dabs along a path, the way tablet painting software does.
 Pressure sets the size and the flow. Each brush has its own bristle streaks, dryness
-and smudge. A painting is a list of strokes, so it replays to the same pixels at any
+and smudge. A painting is a list of strokes, so it replays to the same picture at any
 size.
 
 The same reference is painted twice.
@@ -26,8 +26,8 @@ uv run painter paint photo.jpg --method descent
 ```
 
 `paint` needs no folder and no plan. It builds a plain plan from the stroke budget:
-one region over the whole picture, with brushes that halve in size from a wash down
-to a liner.
+one region over the whole picture, with up to five passes whose brushes halve in
+size from a wash down to a liner.
 
 - `--method greedy` is the default. The fitter places the strokes one by one and
   writes `photo.greedy.png` and `photo.greedy.strokes.json`.
@@ -43,8 +43,8 @@ to a liner.
 | `--device` | the card when there is one | `cpu` or `cuda` |
 | `--out` | beside the image | the folder the results go to |
 
-Each result prints its stroke count, its distance from the image and the time it
-took. `painter svg photo.descent.strokes.json` turns either stroke list into a
+Each result prints its stroke count, its distance from the image and the time since
+the command started. `painter svg photo.descent.strokes.json` turns either stroke list into a
 vector picture.
 
 ## Run the cat
@@ -59,13 +59,14 @@ uv run painter compare paintings/cat
 uv run painter svg paintings/cat/out/directed.strokes.json
 ```
 
-Every command writes into `paintings/cat/out/`. `compare` prints how far each
+Each of these writes into `paintings/cat/out/`. `compare` prints how far each
 painting sits from the reference per region and writes `sheet.png`, the pictures
 side by side.
 
-`refine` needs PyTorch. `uv sync` installs the processor build, which is slow at
-this size. On a machine with a graphics card, install a CUDA build of `torch` in the
-environment and `refine` uses the card.
+`refine` and `paint --method descent` need PyTorch. `uv sync` installs the processor
+build, which is slow at this size. On a machine with a graphics card, install a CUDA
+build of `torch` in the environment and run with `uv run --no-sync`. A plain `uv run`
+puts the processor build back.
 
 `svg` writes a stroke list as a vector picture made of paths alone: one for the
 ground and one filled outline per stroke, in painting order. An outline follows the
@@ -78,8 +79,9 @@ vector picture looks crisper than the painted one.
 A region is one or more polygons, in fractions of the picture. A polygon only says
 where a stroke may start. A stroke runs both ways from its start and ends where the
 reference leaves its colour, so a rough polygon is enough. It travels four radii
-before paint that already matches may stop it. A stroke is then a mark with a
-direction, never a dab that copies one spot.
+before paint that already matches may stop it. Most strokes are then marks with a
+direction. A stroke boxed in by colour changes stays a dab. At 6,000 strokes one in
+ten runs under two radii.
 
 A pass names a brush, a radius, a longest stroke and an error threshold. Its flow
 says which way the strokes run. A region may carry a flow too. Its passes use it
@@ -96,8 +98,8 @@ and override only the keys they name.
 strong edge.
 
 `strokes` at the top of the plan caps the whole painting. Each pass takes a `share`
-of what is left, 1 when it names none. Within a pass the spots furthest from the
-reference get paint first. A pass that needs less than its share leaves the rest to
+of what is left, 1 when it names none. Within a pass the budget goes to the spots
+furthest from the reference. A pass that needs less than its share leaves the rest to
 the passes after it. A plan with no `strokes` paints until every pass is content.
 
 ## Results
@@ -114,7 +116,7 @@ times closer around the eyes and nose.
 ![the cat with no cap and at three budgets](paintings/cat/out/budgets.png)
 
 The first directed painting had no cap. It took 38,942 strokes, and half of them
-moved five pixels or less. That is closer to copying the photo dot by dot than to
+were five pixels long or less. That is closer to copying the photo dot by dot than to
 painting it. Making every stroke run changed the look of the fur and not the score.
 
 | strokes | distance from the photo |
@@ -166,8 +168,8 @@ the two renderers score the same against the photo. Every score on this page com
 from the brush engine.
 
 Left free, descent folds a stroke into a scribble that fills a blob. A stroke is
-therefore a heading, a length and four bounded turns of 45 degrees at most. It still
-runs four radii, and its radius and length stay between half and double the ones the
+therefore a heading, a length and four bounded turns of 45 degrees at most. It keeps
+a run of four radii, or its own run where the fitter left it shorter, and its radius and length stay between half and double the ones the
 fitter chose.
 
 The gain is uneven. The wall goes from 0.047 to 0.009 and reads as a smooth gradient
