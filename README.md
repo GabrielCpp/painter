@@ -116,10 +116,19 @@ once, each step in the direction that brings the whole picture closer to the pho
 | --- | --- | --- |
 | 3,000 | 0.042 | 0.017 |
 | 6,000 | 0.036 | 0.014 |
+| 47,370, no cap | 0.019 | 0.007 |
 
 The plateau of the stroke budget came from the frozen strokes and not from their
-number. After descent, 3,000 strokes sit closer to the photo than 47,370 greedy ones.
-Twice the strokes then buy little: 0.017 against 0.014.
+number. After descent, 3,000 strokes sit closer to the photo than 47,370 greedy ones
+over the whole picture. The fur is the exception. On the cat's body and whiskers the
+47,370 greedy strokes still beat 6,000 strokes after descent, 0.016 against 0.019 and
+0.008 against 0.016.
+
+![greedy and descent at 47,370 strokes](paintings/cat/out/descent-47370.png)
+
+Descent helps as much when the strokes are many and small. The uncapped cat goes
+from 0.019 to 0.007, and the floorboards and the things behind the cabinet glass
+come out.
 
 Descent needs a picture it can take a slope of, and the brush engine stamps dabs one
 by one. `refine.py` holds a second renderer in PyTorch that computes how much paint
@@ -137,6 +146,6 @@ more than as paint. The cat's body moves least, from 0.031 to 0.019. The dry bru
 marks on the fur stay as the brush leaves them, because the second renderer sees
 their average and not each bristle.
 
-Descent costs far more than the fitter. One step over 6,000 strokes takes about ten
-seconds on a graphics card with 4 GB of memory. The picture stops moving after about
-140 steps.
+Descent costs far more than the fitter. On a graphics card with 4 GB of memory one
+step takes about ten seconds over 6,000 strokes and about a minute over 47,370. Most
+of the gain comes in the first 50 steps.
