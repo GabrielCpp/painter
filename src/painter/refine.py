@@ -21,7 +21,7 @@ RESIZE = 0.01
 RECOLOR = 0.005
 SPAN = 2.0
 MIN_RUN = 4.0
-TILE = 64
+TILE = 48
 
 Box = tuple[int, int, int, int]
 
